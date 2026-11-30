@@ -7,6 +7,9 @@ from sklearn.decomposition import PCA
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 
+from sklearn.metrics import confusion_matrix
+
+
 
 # ----------------- Hourly Tables (one row per entity and hour) -------------------
 
@@ -389,37 +392,37 @@ def build_feature_sets(user_hourly, ev, min_sessions=2, extra_aggs=None):
     return {"A": A, "B": B, "explore": explore, "groups": groups}
  
 
+
+
+
 def compare_cluster_solutions(data, cluster1_col, cluster2_col):
-    """
-    Compare the clusters of two solutions using a confusion matrix.
 
-    Args:
-        data (pandas.DataFrame): DataFrame containing cluster assignments for both solutions.
-        cluster1_col (str): Column name for the first solution's cluster assignments.
-        cluster2_col (str): Column name for the second solution's cluster assignments.
+    labels1 = data[cluster1_col].fillna(-1)
+    labels2 = data[cluster2_col].fillna(-1)
 
-    Returns:
-        pandas.DataFrame: Confusion matrix comparing the clusters of the two solutions.
-    """
-    # Get unique cluster counts
-    num_clusters1 = data[cluster1_col].nunique()
-    num_clusters2 = data[cluster2_col].nunique()
+    clusters1 = sorted(labels1.unique())
+    clusters2 = sorted(labels2.unique())
 
-    # Maximum number of clusters to account for
-    max_clusters = max(num_clusters1, num_clusters2)
+    # Create confusion matrix with independent cluster labels
+    conf_matrix = pd.crosstab(labels1, labels2)
 
-    # Generate confusion matrix
-    conf_matrix = confusion_matrix(data[cluster1_col], data[cluster2_col])
-
-    # Create DataFrame with appropriate labels
-    conf_matrix_df = pd.DataFrame(
-        conf_matrix,
-        index=[f'{cluster1_col} Cluster {i}' for i in range(max_clusters)],
-        columns=[f'{cluster2_col} Cluster {i}' for i in range(max_clusters)]
+    # Ensure all clusters are represented
+    conf_matrix = conf_matrix.reindex(
+        index=clusters1,
+        columns=clusters2,
+        fill_value=0
     )
 
-    # Return the relevant subset of the confusion matrix
-    return conf_matrix_df.iloc[:num_clusters1, :num_clusters2]
+    conf_matrix.index = [
+        f'{cluster1_col} Cluster {i}' for i in clusters1
+    ]
+    conf_matrix.columns = [
+        f'{cluster2_col} Cluster {i}' for i in clusters2
+    ]
+
+    return conf_matrix
+
+
 
 
 def calculate_group_means(data, group_var, num_features=None):

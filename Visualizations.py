@@ -216,7 +216,7 @@ def silhoette(data, cluster_labels) -> None:
         size_cluster_i = ith_cluster_silhouette_values.shape[0]
         y_upper = y_lower + size_cluster_i
 
-        color = plt.cm.get_cmap("Spectral")(float(i) / number_clusters)
+        color = plt.get_cmap("Spectral")(float(i) / number_clusters)
         ax.fill_betweenx(np.arange(y_lower, y_upper), 0, ith_cluster_silhouette_values, facecolor = color, edgecolor = color, alpha = 0.7)
 
         ax.text(-0.05, y_lower + 0.5 * size_cluster_i, str(i))
